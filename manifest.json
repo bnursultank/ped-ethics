@@ -1,0 +1,25 @@
+{
+  "name": "Педагогическая коммуникация и этика — Билеты (45 тем)",
+  "short_name": "Билеты",
+  "description": "45 билетов и конспектов, генератор билета (100 б.) и флеш-карточки на русском и казахском языках. Работает офлайн.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fb",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
