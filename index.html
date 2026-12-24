@@ -9,9 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Билеты">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="manifest" href="manifest.json">
+
 <style>
   :root {
     --bg: #f4f6fb;
@@ -506,6 +504,102 @@
     margin-bottom: 8px;
   }
   .case-item:last-child { margin-bottom: 0; }
+  .tts-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tts-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tts-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #334155;
+    margin-right: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tts-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .tts-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .tts-btn.playing {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .tts-btn.kz.playing {
+    background: var(--p20);
+    border-color: var(--p20);
+    color: #fff;
+  }
+  .tts-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .tts-btn.icon-only {
+    padding: 7px 11px;
+  }
+  .tts-status {
+    font-size: 12.2px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .tts-status.warn {
+    color: #b45309;
+  }
+  .tts-seek-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tts-seek {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+    height: 6px;
+  }
+  .tts-time {
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    font-variant-numeric: tabular-nums;
+    min-width: 78px;
+    text-align: right;
+  }
+  .tts-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
   .motive-box {
     margin-top: 14px;
     padding: 11px 16px;
@@ -953,6 +1047,9 @@
     margin-top: 16px;
   }
 </style>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 <div class="wrap">
@@ -1090,6 +1187,21 @@
               <h4 id="hdrFacts"></h4>
               <p id="readFacts"></p>
             </div>
+          </div>
+          <div class="tts-box" id="ttsBox">
+            <div class="tts-row">
+              <span class="tts-label" id="ttsLabel">🎧 Аудио</span>
+              <button type="button" class="tts-btn" id="ttsPlayRu">▶ Русский</button>
+              <button type="button" class="tts-btn kz" id="ttsPlayKz">▶ Қазақша</button>
+              <button type="button" class="tts-btn icon-only" id="ttsPauseBtn" disabled aria-label="Pause">⏸</button>
+              <button type="button" class="tts-btn icon-only" id="ttsStopBtn" disabled aria-label="Stop">■</button>
+              <button type="button" class="tts-btn" id="ttsRateBtn" title="Скорость">1×</button>
+            </div>
+            <div class="tts-seek-row hidden" id="ttsSeekRow">
+              <input type="range" class="tts-seek" id="ttsSeek" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+              <span class="tts-time" id="ttsTime">0:00 / 0:00</span>
+            </div>
+            <div class="tts-status" id="ttsStatus"></div>
           </div>
           <div class="motive-box" id="readMotive"></div>
           <div class="reader-actions">
@@ -1659,6 +1771,7 @@ function renderReader() {
 }
 
 function renderReaderFromTopic(t, idx, total) {
+  if (typeof updateTTSUI === 'function') updateTTSUI();
   const tr = T();
   const loc = t[state.lang];
   const badge = $('readPtsBadge');
@@ -1703,6 +1816,7 @@ function renderReaderFromTopic(t, idx, total) {
 }
 
 function stepReader(dir) {
+  if (typeof stopTTS === 'function') stopTTS();
   const list = getFilteredTopics();
   const arr = list.some(t => t.id === state.activeReadId) ? list : TOPICS;
   const idx = arr.findIndex(t => t.id === state.activeReadId);
@@ -1973,6 +2087,7 @@ function openRef(mode) {
   state.refSearch = '';
   $('refSearchInput').value = '';
   $('catalogListView').classList.add('hidden');
+  if (typeof stopTTS === 'function') stopTTS();
   $('readerView').classList.add('hidden');
   $('refView').classList.remove('hidden');
   renderRef();
@@ -2039,6 +2154,7 @@ $('refSearchInput').addEventListener('input', e => {
 });
 
 $('backToListBtn').addEventListener('click', () => {
+  if (typeof stopTTS === 'function') stopTTS();
   $('readerView').classList.add('hidden');
   $('catalogListView').classList.remove('hidden');
 });
@@ -2122,7 +2238,7 @@ function stepTab(dir) {
 }
 
 // Swipe between questions in Reader view
-bindSwipe($('readerView'), () => stepReader(1), () => stepReader(-1), target => target.closest('input, button.fs-btn'));
+bindSwipe($('readerView'), () => stepReader(1), () => stepReader(-1), target => target.closest('input, button.fs-btn, #ttsBox'));
 // Swipe between cards on Flashcard
 bindSwipe($('flashCard'), () => stepFlash(1), () => stepFlash(-1));
 // Swipe between main pages (Темы ↔ Генератор билета ↔ Флеш-карточки)
@@ -2189,6 +2305,354 @@ $('fsIncBtn').addEventListener('click', () => {
   }
 });
 
+// Audio Player: Studio Neural MP3 (topics 1-15) + fallback Web Speech API (topics 16-45)
+const NEURAL_AUDIO_IDS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]);
+const TTS_RATES = [0.8, 1, 1.25, 1.5];
+const mp3Player = new Audio();
+mp3Player.preload = 'metadata';
+
+let ttsState = {
+  supported: ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window),
+  mode: null, // 'mp3' | 'speech' | null
+  lang: null,
+  paused: false,
+  playing: false,
+  chunks: [],
+  chunkIdx: 0,
+  rate: 1,
+  token: 0,
+  warnMsg: ''
+};
+
+try {
+  const savedRate = parseFloat(localStorage.getItem('ped_ethics_tts_rate'));
+  if (TTS_RATES.includes(savedRate)) ttsState.rate = savedRate;
+} catch (e) {}
+
+function fmtAudioTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function hasNeuralAudio(id) {
+  return NEURAL_AUDIO_IDS.has(Number(id));
+}
+
+function neuralUrl(id, lang) {
+  const num = String(id).padStart(2, '0');
+  return `audio/topic_${num}_${lang}.mp3`;
+}
+
+let cachedVoices = [];
+function loadVoices() {
+  if (!ttsState.supported) return;
+  try { cachedVoices = window.speechSynthesis.getVoices() || []; } catch (e) {}
+}
+if (ttsState.supported) {
+  loadVoices();
+  if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+}
+
+function pickVoice(langCode) {
+  loadVoices();
+  const target = langCode === 'kz' ? ['kk-kz', 'kk'] : ['ru-ru', 'ru'];
+  for (const code of target) {
+    const exact = cachedVoices.find(v => (v.lang || '').toLowerCase() === code);
+    if (exact) return exact;
+  }
+  for (const code of target) {
+    const pref = cachedVoices.find(v => (v.lang || '').toLowerCase().startsWith(code.slice(0, 2)));
+    if (pref) return pref;
+  }
+  return null;
+}
+
+function splitIntoChunks(text, maxLen = 220) {
+  const clean = (text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const sentences = clean.split(/(?<=[.!?…;])\s+/);
+  const out = [];
+  let buf = '';
+  for (const s of sentences) {
+    if (!s) continue;
+    if (s.length > maxLen) {
+      if (buf) { out.push(buf.trim()); buf = ''; }
+      const parts = s.split(/(?<=,)\s+/);
+      let pbuf = '';
+      for (const p of parts) {
+        if ((pbuf + ' ' + p).trim().length > maxLen) {
+          if (pbuf) out.push(pbuf.trim());
+          pbuf = p;
+        } else {
+          pbuf = (pbuf + ' ' + p).trim();
+        }
+      }
+      if (pbuf) out.push(pbuf.trim());
+    } else if ((buf + ' ' + s).trim().length > maxLen) {
+      if (buf) out.push(buf.trim());
+      buf = s;
+    } else {
+      buf = (buf + ' ' + s).trim();
+    }
+  }
+  if (buf) out.push(buf.trim());
+  return out;
+}
+
+function buildTopicSpeechText(t, lang) {
+  const loc = t[lang];
+  if (!loc) return '';
+  const parts = [];
+  if (lang === 'kz') {
+    parts.push(`Сұрақ: ${loc.q}`);
+    if (loc.thesis) parts.push(`Негізгі ой: ${loc.thesis}`);
+    if (loc.plan && loc.plan.length) parts.push(`Жоспар: ${loc.plan.join('. ')}`);
+    if (loc.detail) parts.push(loc.detail);
+  } else {
+    parts.push(`Вопрос: ${loc.q}`);
+    if (loc.thesis) parts.push(`Основная идея: ${loc.thesis}`);
+    if (loc.plan && loc.plan.length) parts.push(`План ответа: ${loc.plan.join('. ')}`);
+    if (loc.detail) parts.push(loc.detail);
+  }
+  return parts.join('. ');
+}
+
+function updateTTSUI() {
+  const box = $('ttsBox');
+  if (!box) return;
+  const isKzUI = state.lang === 'kz';
+  const curId = state.activeReadId;
+  const isNeural = hasNeuralAudio(curId);
+
+  $('ttsLabel').innerHTML = isNeural
+    ? `🎧 Аудио <span class="tts-badge">HD</span>`
+    : '🎧 Аудио';
+  $('ttsRateBtn').textContent = `${ttsState.rate}×`;
+  $('ttsPlayRu').disabled = false;
+  $('ttsPlayKz').disabled = false;
+  $('ttsPlayRu').classList.toggle('playing', ttsState.playing && ttsState.lang === 'ru');
+  $('ttsPlayKz').classList.toggle('playing', ttsState.playing && ttsState.lang === 'kz');
+  $('ttsPauseBtn').disabled = !ttsState.playing;
+  $('ttsStopBtn').disabled = !ttsState.playing;
+  $('ttsPauseBtn').textContent = ttsState.paused ? '▶' : '⏸';
+
+  const seekRow = $('ttsSeekRow');
+  if (ttsState.mode === 'mp3' && ttsState.playing) {
+    seekRow.classList.remove('hidden');
+  } else {
+    seekRow.classList.add('hidden');
+  }
+
+  const statusEl = $('ttsStatus');
+  statusEl.classList.remove('warn');
+  if (ttsState.playing) {
+    const langName = ttsState.lang === 'kz' ? 'Қазақша' : 'Русский';
+    let base = '';
+    if (ttsState.mode === 'mp3') {
+      base = ttsState.paused
+        ? (isKzUI ? `Үзіліс (${langName})` : `Пауза (${langName})`)
+        : (isKzUI ? `Ойнатылуда: ${langName} (нейродауыс)` : `Воспроизведение: ${langName} (нейроголос)`);
+    } else {
+      base = ttsState.paused
+        ? (isKzUI ? `Үзіліс (${langName})` : `Пауза (${langName})`)
+        : (isKzUI
+          ? `Оқылуда: ${langName} (${Math.min(ttsState.chunkIdx + 1, ttsState.chunks.length)}/${ttsState.chunks.length})`
+          : `Озвучка: ${langName} (${Math.min(ttsState.chunkIdx + 1, ttsState.chunks.length)}/${ttsState.chunks.length})`);
+    }
+    statusEl.textContent = ttsState.warnMsg ? `${base} · ${ttsState.warnMsg}` : base;
+    if (ttsState.warnMsg) statusEl.classList.add('warn');
+  } else if (ttsState.warnMsg) {
+    statusEl.classList.add('warn');
+    statusEl.textContent = ttsState.warnMsg;
+  } else if (isNeural) {
+    statusEl.textContent = isKzUI
+      ? 'Таза нейродауыс дайын (RU / KZ).'
+      : 'Доступна чистая нейроозвучка (RU / KZ).';
+  } else {
+    statusEl.textContent = isKzUI
+      ? 'Бұл сұрақ үшін браузер дауысы қолданылады (нейродауыс келесі жаңартуда қосылады).'
+      : 'Для этой темы пока работает голос браузера (нейроозвучка добавляется по блокам).';
+  }
+}
+
+function stopTTS() {
+  ttsState.token++;
+  ttsState.playing = false;
+  ttsState.paused = false;
+  ttsState.lang = null;
+  ttsState.mode = null;
+  ttsState.chunks = [];
+  ttsState.chunkIdx = 0;
+  ttsState.warnMsg = '';
+  try { mp3Player.pause(); mp3Player.currentTime = 0; } catch (e) {}
+  if (ttsState.supported) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  updateTTSUI();
+}
+
+mp3Player.addEventListener('timeupdate', () => {
+  if (ttsState.mode !== 'mp3' || !ttsState.playing) return;
+  const dur = mp3Player.duration || 0;
+  const cur = mp3Player.currentTime || 0;
+  if (dur > 0) {
+    $('ttsSeek').value = (cur / dur) * 100;
+  }
+  $('ttsTime').textContent = `${fmtAudioTime(cur)} / ${fmtAudioTime(dur)}`;
+});
+
+mp3Player.addEventListener('ended', () => {
+  if (ttsState.mode === 'mp3') stopTTS();
+});
+
+mp3Player.addEventListener('error', () => {
+  if (ttsState.mode !== 'mp3') return;
+  const fallbackLang = ttsState.lang;
+  const isKzUI = state.lang === 'kz';
+  // Graceful fallback if MP3 file is not found alongside HTML (e.g. single-file preview)
+  ttsState.warnMsg = isKzUI
+    ? 'MP3 файл табылмады (GitHub Pages нұсқасында толық ойнатылады).'
+    : 'MP3-файл не найден рядом с HTML (работает на GitHub Pages из архива).';
+  ttsState.playing = false;
+  ttsState.paused = false;
+  ttsState.mode = null;
+  if (fallbackLang && ttsState.supported) {
+    updateTTSUI();
+    return;
+  }
+  updateTTSUI();
+});
+
+$('ttsSeek').addEventListener('input', e => {
+  if (ttsState.mode !== 'mp3' || !mp3Player.duration) return;
+  const pct = parseFloat(e.target.value) || 0;
+  mp3Player.currentTime = (pct / 100) * mp3Player.duration;
+});
+
+function speakNextChunk(myToken) {
+  if (myToken !== ttsState.token || !ttsState.playing || ttsState.mode !== 'speech') return;
+  if (ttsState.chunkIdx >= ttsState.chunks.length) {
+    stopTTS();
+    return;
+  }
+  const text = ttsState.chunks[ttsState.chunkIdx];
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = ttsState.lang === 'kz' ? 'kk-KZ' : 'ru-RU';
+  utter.rate = ttsState.rate;
+  const v = pickVoice(ttsState.lang);
+  if (v) utter.voice = v;
+
+  utter.onend = () => {
+    if (myToken !== ttsState.token) return;
+    ttsState.chunkIdx++;
+    speakNextChunk(myToken);
+  };
+  utter.onerror = () => {
+    if (myToken !== ttsState.token) return;
+    ttsState.chunkIdx++;
+    speakNextChunk(myToken);
+  };
+
+  updateTTSUI();
+  try { window.speechSynthesis.speak(utter); } catch (e) { stopTTS(); }
+}
+
+function startTTS(lang) {
+  if (ttsState.playing && ttsState.lang === lang) {
+    stopTTS();
+    return;
+  }
+  const t = TOPICS.find(x => x.id === state.activeReadId);
+  if (!t) return;
+  stopTTS();
+
+  if (hasNeuralAudio(t.id)) {
+    ttsState.mode = 'mp3';
+    ttsState.lang = lang;
+    ttsState.playing = true;
+    ttsState.paused = false;
+    ttsState.warnMsg = '';
+    $('ttsSeek').value = 0;
+    $('ttsTime').textContent = '0:00 / 0:00';
+    mp3Player.src = neuralUrl(t.id, lang);
+    mp3Player.playbackRate = ttsState.rate;
+    updateTTSUI();
+    mp3Player.play().catch(() => {
+      if (ttsState.mode === 'mp3') {
+        ttsState.warnMsg = state.lang === 'kz'
+          ? 'MP3 файлын жүктеу мүмкін болмады (GitHub Pages нұсқасында іске қосыңыз).'
+          : 'Не удалось загрузить MP3 (на GitHub Pages из архива воспроизводится сразу).';
+        ttsState.playing = false;
+        ttsState.mode = null;
+        updateTTSUI();
+      }
+    });
+    return;
+  }
+
+  if (!ttsState.supported) return;
+  const fullText = buildTopicSpeechText(t, lang);
+  const chunks = splitIntoChunks(fullText, 220);
+  if (!chunks.length) return;
+  const v = pickVoice(lang);
+  if (!v) {
+    ttsState.warnMsg = lang === 'kz'
+      ? (state.lang === 'kz' ? 'Қазақ дауысы (kk-KZ) табылмады.' : 'Голос kk-KZ не найден на устройстве.')
+      : (state.lang === 'kz' ? 'Орыс дауысы (ru-RU) табылмады.' : 'Голос ru-RU не найден на устройстве.');
+  }
+  ttsState.mode = 'speech';
+  ttsState.lang = lang;
+  ttsState.chunks = chunks;
+  ttsState.chunkIdx = 0;
+  ttsState.playing = true;
+  ttsState.paused = false;
+  speakNextChunk(ttsState.token);
+}
+
+$('ttsPlayRu').addEventListener('click', () => startTTS('ru'));
+$('ttsPlayKz').addEventListener('click', () => startTTS('kz'));
+$('ttsPauseBtn').addEventListener('click', () => {
+  if (!ttsState.playing) return;
+  if (ttsState.mode === 'mp3') {
+    if (ttsState.paused) {
+      mp3Player.play().catch(() => {});
+      ttsState.paused = false;
+    } else {
+      mp3Player.pause();
+      ttsState.paused = true;
+    }
+  } else if (ttsState.mode === 'speech' && ttsState.supported) {
+    try {
+      if (ttsState.paused) {
+        window.speechSynthesis.resume();
+        ttsState.paused = false;
+      } else {
+        window.speechSynthesis.pause();
+        ttsState.paused = true;
+      }
+    } catch (e) {}
+  }
+  updateTTSUI();
+});
+$('ttsStopBtn').addEventListener('click', stopTTS);
+$('ttsRateBtn').addEventListener('click', () => {
+  const i = TTS_RATES.indexOf(ttsState.rate);
+  ttsState.rate = TTS_RATES[(i + 1) % TTS_RATES.length];
+  if (ttsState.mode === 'mp3') mp3Player.playbackRate = ttsState.rate;
+  try { localStorage.setItem('ped_ethics_tts_rate', String(ttsState.rate)); } catch (e) {}
+  updateTTSUI();
+});
+window.addEventListener('beforeunload', () => {
+  try { mp3Player.pause(); } catch (e) {}
+  if (ttsState.supported) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+});
+
 // Init
 applyFontSize();
 applyI18n();
@@ -2197,12 +2661,7 @@ renderCatalog();
 generateTicket(false);
 renderFlash();
 </script>
-<script>
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
-</script>
+
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
 </body>
 </html>
