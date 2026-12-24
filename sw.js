@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ped-ethics-v2';
+const CACHE_NAME = 'ped-ethics-v3';
 const ASSETS = [
   './',
   './index.html',
