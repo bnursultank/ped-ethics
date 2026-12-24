@@ -2342,7 +2342,7 @@ function hasNeuralAudio(id) {
 
 function neuralUrl(id, lang) {
   const num = String(id).padStart(2, '0');
-  return `audio/topic_${num}_${lang}.mp3`;
+  return `topic_${num}_${lang}.mp3`;
 }
 
 let cachedVoices = [];
